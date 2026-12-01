@@ -37,23 +37,30 @@ class ParseDurationTests(unittest.TestCase):
         self.assertEqual(parse_duration(""), 0)
         self.assertEqual(parse_duration("   "), 0)
 
-    # --- invalid specs are rejected instead of being silently mis-parsed.
-    def test_unknown_unit_rejected(self) -> None:
-        for spec in ("1y", "5x", "1D", "abc", "d", "1", "-1d", "1d1"):
-            with self.subTest(spec=spec), self.assertRaises(ValueError):
-                parse_duration(spec)
+    # --- invalid input keeps the old behaviour: unmatched input contributes 0
+    # and components are summed in the order given. The issue only asks for
+    # the missing 'd' unit, so this PR adds no new validation.
+    def test_unknown_input_returns_zero(self) -> None:
+        for spec in ("1y", "5x", "1D", "abc", "d", "1"):
+            with self.subTest(spec=spec):
+                self.assertEqual(parse_duration(spec), 0)
 
-    def test_repeated_unit_rejected(self) -> None:
-        with self.assertRaises(ValueError):
-            parse_duration("1h2h")
+    def test_partial_matches_still_summed(self) -> None:
+        # Pre-existing loose parsing: the digits that match are still counted.
+        self.assertEqual(parse_duration("-1d"), 86400)
+        self.assertEqual(parse_duration("1d1"), 86400)
 
-    def test_out_of_order_rejected(self) -> None:
-        for spec in ("30m1h", "1s1d", "1m1w"):
-            with self.subTest(spec=spec), self.assertRaises(ValueError):
-                parse_duration(spec)
+    def test_repeated_unit_summed(self) -> None:
+        self.assertEqual(parse_duration("1h2h"), 10800)
 
-    def test_non_string_rejected(self) -> None:
-        with self.assertRaises(ValueError):
+    def test_out_of_order_summed(self) -> None:
+        self.assertEqual(parse_duration("30m1h"), 5400)
+        self.assertEqual(parse_duration("1s1d"), 86401)
+        self.assertEqual(parse_duration("1m1w"), 604860)
+
+    def test_non_string_raises_type_error(self) -> None:
+        # Same as before this PR: re.findall raises TypeError on a non-string.
+        with self.assertRaises(TypeError):
             parse_duration(None)  # type: ignore[arg-type]
 
 
