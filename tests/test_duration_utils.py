@@ -7,3 +7,9 @@ class ParseDurationTests(unittest.TestCase):
 
     def test_combined(self) -> None:
         self.assertEqual(parse_duration("1h30m"), 5400)
+
+    def test_days(self):
+        self.assertEqual(parse_duration("1d"), 86400)
+
+    def test_days_combined(self):
+        self.assertEqual(parse_duration("1d2h"), 86400 + 7200)
